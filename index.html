@@ -156,10 +156,12 @@ textarea.ask{width:100%;min-height:90px;resize:vertical}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-left:8px}.seg button{font:inherit;font-size:.82rem;padding:4px 11px;border:0;background:var(--well);color:var(--muted);cursor:pointer}.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:600}
 .result.good{border-color:var(--good)}.result.good .code{color:var(--good)}.result.bad{border-color:var(--bad)}.result.bad .code{color:var(--bad)}
 </style>
+<style id="homelink-css">.homelink{flex:none;display:inline-flex;align-items:center;min-height:34px;padding:4px 10px;border:1px solid currentColor;border-radius:8px;font-size:14px;font-weight:600;text-decoration:none;color:inherit;opacity:.85;white-space:nowrap}.homelink:hover{opacity:1}</style>
 </head>
 <body>
 <header>
   <div class="top">
+    <a class="homelink" href="https://bigsquishybrain-hash.github.io/Rules-Desk/" title="Back to the Rules Desk launcher">&#8592; All games</a>
     <h1>TRL: 1985/C3 Series<small id="srcnote"></small></h1>
     <div class="seg" id="rsSw" role="group" aria-label="Ruleset"><button data-rs="1985">1985 Series</button><button data-rs="C3">C3 Series</button></div>
     <label class="modpick">Game <select id="modSel" aria-label="Game"></select></label>
@@ -1238,6 +1240,7 @@ window.TRL = { resolve: resolve, inPlay: inPlay, namedBy: namedBy, searchInPlay:
 </script>
 <script>
 if("serviceWorker" in navigator && location.protocol === "https:"){ navigator.serviceWorker.register("sw.js").catch(function(){}); }
+if("serviceWorker" in navigator){ var __hadSW = !!navigator.serviceWorker.controller, __rl = false; navigator.serviceWorker.addEventListener("controllerchange", function(){ if(__hadSW && !__rl){ __rl = true; location.reload(); } }); }
 </script>
 </body>
 </html>
