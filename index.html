@@ -155,6 +155,17 @@ textarea.ask{width:100%;min-height:90px;resize:vertical}
 .urow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0;padding:4px 0;border-bottom:1px dashed var(--line,#ccc)}.urow select,.urow input[type=number]{padding:4px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-left:8px}.seg button{font:inherit;font-size:.82rem;padding:4px 11px;border:0;background:var(--well);color:var(--muted);cursor:pointer}.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:600}
 .result.good{border-color:var(--good)}.result.good .code{color:var(--good)}.result.bad{border-color:var(--bad)}.result.bad .code{color:var(--bad)}
+
+.optdd{position:relative;display:inline-block}
+.optdd summary{cursor:pointer;font-size:.8rem;font-weight:600;color:var(--accent);border:1px solid var(--line);border-radius:6px;padding:4px 9px;list-style:none;background:var(--surface);white-space:nowrap}
+.optdd summary::-webkit-details-marker{display:none}
+.optdd summary::after{content:" \25BE"}
+.optpanel{position:absolute;z-index:40;top:calc(100% + 4px);left:0;width:min(360px,86vw);max-height:62vh;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.optpanel.r{left:auto;right:0}
+.optpanel label{display:flex;gap:6px;padding:3px 0;font-size:.85rem;align-items:flex-start}
+.optpanel h4{margin:8px 0 2px;font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.optpanel .oh{font-size:.75rem;color:var(--muted)}
+.optpanel small{color:var(--muted)}
 </style>
 <style id="homelink-css">.homelink{flex:none;display:inline-flex;align-items:center;min-height:34px;padding:4px 10px;border:1px solid currentColor;border-radius:8px;font-size:14px;font-weight:600;text-decoration:none;color:inherit;opacity:.85;white-space:nowrap}.homelink:hover{opacity:1}</style>
 </head>
@@ -164,7 +175,7 @@ textarea.ask{width:100%;min-height:90px;resize:vertical}
     <a class="homelink" href="https://bigsquishybrain-hash.github.io/Rules-Desk/" title="Back to the Rules Desk launcher">&#8592; All games</a>
     <h1>TRL: 1985/C3 Series<small id="srcnote"></small></h1>
     <div class="seg" id="rsSw" role="group" aria-label="Ruleset"><button data-rs="1985">1985 Series</button><button data-rs="C3">C3 Series</button></div>
-    <label class="modpick">Game <select id="modSel" aria-label="Game"></select></label>
+    <label class="modpick">Game <select id="modSel" aria-label="Game"></select></label><label class="modpick">Scenario <select id="hdrScen" aria-label="Scenario"></select></label><details class="optdd" id="optDD"><summary id="optSum">Optional rules</summary><div class="optpanel" id="optG"></div></details>
     <span class="spacer"></span>
     <div class="dice" title="Quick dice roller">
       <span class="die" id="d1">–</span><span class="die c" id="d2">–</span><span class="dsum" id="dsum"></span>
@@ -1234,6 +1245,30 @@ var tries = 0;
   else noClaude();
 })();
 window.TRL = { resolve: resolve, inPlay: inPlay, namedBy: namedBy, searchInPlay: searchInPlay, ruleObj: ruleObj, IP: IP };
+
+/* ---- header bar: scenario picker + optional rules dropdown (mirrors the Rules in Play tab) ---- */
+function hdrEl(i){ return document.getElementById(i); }
+function hdrSync(){
+  var sel = hdrEl("hdrScen"), src = hdrEl("ipScen"), n = 0;
+  if(sel){ sel.innerHTML = src ? src.innerHTML : "<option value=''>Pick a game first</option>"; if(src) sel.value = IP.scen || ""; sel.disabled = !src; }
+  var m = IP.mod ? MOD[IP.mod] : null, list = D.opts.filter(function(o){ return !o.mod || o.mod === IP.mod; });
+  list.forEach(function(o){ if(IP.opts[o.id]) n++; });
+  hdrEl("optSum").textContent = "Optional rules" + (n ? ": " + n + " on" : "");
+  var groups = [], gi = {};
+  list.forEach(function(o){ var k = o.sup ? "s:" + o.sup : o.mod ? "m" : "series"; if(!gi[k]){ var nm = k === "series" ? "Series rules" : k === "m" ? (m ? m.name : "Game") : ((D.supps || []).filter(function(s){ return s.id === o.sup; })[0] || {name: o.sup}).name; gi[k] = {name: nm, items: []}; groups.push(gi[k]); } gi[k].items.push(o); });
+  var open = {}; Array.prototype.forEach.call(hdrEl("optG").querySelectorAll("input"), function(){});
+  var html = '<div class="oh">Off unless both players agree. Ticked rules count as in play for search, the rule viewer and Ask.</div>' + (list.length ? "" : "<p class='small muted'>No optional rules for this selection.</p>");
+  groups.forEach(function(g){ html += "<h4>" + esc(g.name) + "</h4>" + g.items.map(function(o){ var ok = typeof gOk !== "function" || gOk(o.g); return '<label' + (ok ? "" : ' style="opacity:.5"') + '><input type="checkbox" data-hopt="' + esc(o.id) + '"' + (IP.opts[o.id] ? " checked" : "") + (ok ? "" : " disabled") + '><span>' + esc(o.label) + (o.ref ? " <small>" + esc(o.ref) + "</small>" : "") + "</span></label>"; }).join(""); });
+  hdrEl("optG").innerHTML = html;
+  /* the Rules in Play tab points here instead of repeating the list */
+  var ib = hdrEl("ipBody"); if(ib){ Array.prototype.forEach.call(ib.querySelectorAll(".card"), function(c){ var h = c.querySelector("h2"); if(h && /optional/i.test(h.textContent) && c.querySelector("[data-opt]")) c.innerHTML = "<h2>Optional rules</h2><p class='small muted'>Pick them from the Optional rules dropdown at the top of the page. " + n + " on for this selection.</p>"; }); }
+}
+hdrEl("optG").addEventListener("change", function(e){ var k = e.target.getAttribute("data-hopt"); if(k){ IP.opts[k] = e.target.checked; changed(); } });
+hdrEl("hdrScen").addEventListener("change", function(){ IP.scen = this.value || null; changed(); });
+hdrEl("optDD").addEventListener("toggle", function(){ if(this.open){ var p = hdrEl("optG"); p.classList.remove("r"); if(this.getBoundingClientRect().left + Math.min(360, innerWidth * .86) > innerWidth - 8) p.classList.add("r"); } });
+document.addEventListener("click", function(e){ var dd = hdrEl("optDD"); if(dd.open && !e.target.closest("#optDD")) dd.open = false; });
+var hdrChanged = changed; changed = function(){ hdrChanged.apply(this, arguments); hdrSync(); };
+hdrSync();
 })();
 
 
